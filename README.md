@@ -34,6 +34,12 @@ The sensor has only 12 pads, so 6 of the 18 readings contain noise. The evaluati
 
 ![DBSCAN and LOF outliers](docs/figures/outlier_detection.png)
 
+*Outliers found by DBSCAN (left) and LOF (right). Darker points were flagged more often.*
+
+![Strong Spearman correlations between features](docs/figures/spearman_correlations.png)
+
+*Feature pairs with a Spearman correlation above 0.75 in absolute value.*
+
 ## Results
 
 Mean Euclidean distance on the held-out split, in µm (lower is better):
