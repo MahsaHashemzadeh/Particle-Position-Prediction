@@ -1,0 +1,11 @@
+The dataset is comprised of 514,000 events: 385,500 events for the development set and 128,500 for the evaluation. Each event has been conducted in a controlled setting, where the passage of a particle has been enforced (i.e. the (x,y) coordinates are known).
+For each event, the signals measured by all pads have been recorded, and some relevant features have been extracted.
+the development set has 385500 rows with 92 columns, while the evaluation set has 128500 rows with 90 columns.
+
+we created a method to detect higher correlation values among all features (both negative and positive).  this method gets a correlation matrix (correlation dataframe), turns it into correlation Series (the index part is a tuple with both feature names and the value part is the correlation value between them). Then drops the duplicate indexes to prevent redundant checks and correlation values. In final step, the method checks to make sure both features are not identical and their correlation value is higher/lower than given threshold by user. If the candidate correlation row meets these conditions, it will be added to a dataframe. By the end of the process a new correlation heatmap will be drawn which clearly indicates features with the most number of highly correlated features. 
+According to these correlations, the pearson algorithm did't find so many correlated features. On the other hand spearman was more successful in finding highly correlated features in order to be removed as it is, unlike pearson, aware of non-linear monotonic correlation between features. So, we use spearman as our default feature elimination algorithm.
+
+The distribution histograms indicate that all of the sensor features from index 0 to 14 have almost the same distribution in every feature, but feature sets 15, 16, 17 have totally different distributions from the other feature sets! Also the tmax in sets 0, 7, and 12 have different distributions from the rest of sets except for 15, 16, and 17.
+
+by plotting box plots of all features, negpmax should be less than or equal to zero where in sensor index 2,14,15 it has data points that have positive values which are considered as errors.
+also there are other data points which satisfy the domain boundary condition but are rather too far from the IQR and might be anomalies in the dataset.

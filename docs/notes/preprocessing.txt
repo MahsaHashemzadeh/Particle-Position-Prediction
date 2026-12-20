@@ -1,0 +1,18 @@
+the results of LOF are more desirable as it removes points that are on coordinations that wires and hardwares are located and cannot recieve any particle.
+
+this code uses the count_threshold_correltion method (explained and defined in 2.3.) in order to remove highly correlated features in every itteration except x and y as we don't want to remove these features by mistake! 
+
+
+this method gets a correlation matrix (correlation dataframe), turns it into correlation Series (the index part is a tuple with both feature names and the value part is the correlation value between them). Then drops the duplicate indexes to prevent redundant checks and correlation values. In final step, the method checks to make sure both features are not identical and their correlation value is higher/lower than given threshold by user. It also checks to make sure the selected features are not our Target Features. The reason behind this, is that we want to keep features that are highly correlated with target features but less correlated with other explainable features (non-target features). If the candidate correlation row meets these conditions, it will be added to a dataframe. By the end of the process it returns the count of highly correlated feature pairs which will be removed in an iterative manner, until no feature pair with a correlation bigger than threshold limit is left. this results in a reduced feature set, containing 61 columns (29 columns less than the original dataframe)
+
+the sampling phase is another preprocessing method which was taken into the account in order to decrease the cardinality of the data. The sampling preserves the distribution of target features. This helps our model to be built faster and become less prone to overfit.
+
+We have standardized features by removing the mean and scaling to unit variance.
+
+The standard score of a sample x is calculated as z-score:
+
+z-score = (x - u) / s
+
+where u is the mean of the training samples or zero if with_mean=False, and s is the standard deviation of the training samples or one if with_std=False.
+StandardScaler is sensitive to outliers, and the features may scale differently from each other in the presence of outliers. this is why we remove outliers beforehand.
+(ref: https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html)

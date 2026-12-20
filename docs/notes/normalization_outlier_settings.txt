@@ -1,0 +1,5 @@
+1. outlier = True
+2. outliers_fraction = 0.15
+3. outlier_alg = LOF
+
+4. Normalization = StandardScaler

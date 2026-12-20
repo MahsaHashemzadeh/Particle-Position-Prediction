@@ -4,6 +4,8 @@ Predicting where a particle crossed a silicon sensor, as `(x, y)` coordinates in
 
 Project for the **Data Science Lab: Process and Methods** course at Politecnico di Torino (winter call, A.Y. 2023/2024). [Assignment (PDF)](https://dbdmg.polito.it/dbdmg_web/wp-content/uploads/2024/01/Data_Science_Lab__Project_Assignment_Winter_2024.pdf)
 
+**[Read the full report (PDF)](report/report.pdf)**
+
 **Best result:** Extra Trees (200 trees) with a mean Euclidean distance of **3.87 µm** (R² = 0.9992) on a held-out 20% of the development set.
 
 ![Positions of the recorded events on the sensor](docs/figures/event_positions.png)
@@ -54,7 +56,7 @@ Mean Euclidean distance on the held-out split, in µm (lower is better):
 | Lasso | 17.89 | 29.74 | 16.22 | 28.56 |
 | *Held-out events* | *77,100* | *77,100* | *65,535* | *65,535* |
 
-All metrics for every run are in [`results/test_scores.csv`](results/test_scores.csv). The predictions for the evaluation set are in [`results/submission.csv`](results/submission.csv).
+All metrics for every run are in [`results/test_scores.csv`](results/test_scores.csv). The final predictions for the evaluation set are in [`results/submission.csv`](results/submission.csv), and earlier attempts are in [`results/earlier_submissions/`](results/earlier_submissions).
 
 The choice of model matters far more than the preprocessing: tree ensembles clearly beat linear models, and scaling makes no real difference to them.
 
@@ -68,7 +70,10 @@ The choice of model matters far more than the preprocessing: tree ensembles clea
 
 ```
 ├── data/                         dataset description (the CSV files are not included)
-├── docs/figures/                 figures used in this README
+├── docs/
+│   ├── figures/                  figures used in this README
+│   ├── early_results/            scores from the first experiments on small samples
+│   └── notes/                    working notes
 ├── notebooks/
 │   ├── main.ipynb                full pipeline, comparison of all runs, final predictions
 │   ├── outlier_exploration.ipynb early outlier-detection experiments
@@ -76,6 +81,7 @@ The choice of model matters far more than the preprocessing: tree ensembles clea
 │   ├── 2_normalization/          scaling only (notebook and scores)
 │   ├── 3_outlier/                outlier removal only (scores)
 │   └── 4_plain/                  no preprocessing (scores)
+├── report/                       project report (PDF, LaTeX source and figures)
 ├── results/                      test metrics and evaluation-set predictions
 └── scripts/prepare_data.py       unpacks and verifies the dataset archive
 ```

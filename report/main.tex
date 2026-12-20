@@ -1,0 +1,418 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Based on IEEE the conference template available                     %
+% at https://www.ieee.org/conferences/publishing/templates.html       %
+% Adapted for the Data Science Lab course at Politecnico di Torino    %
+% by Giuseppe Attanasio, Flavio Giobergia                             %
+% 2020, DataBase and Data Mining Group                                %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+
+%%%%%%%%%%%    additional   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{subfig}
+\usepackage{array}
+
+
+\begin{document}
+	
+	\title{Particle Coordination Prediction}
+	
+	\author{\IEEEauthorblockN{Arvin Esmaeily and Mahsa Hashemzadeh}
+		\IEEEauthorblockA{\textit{Politecnico di Torino}}
+	}
+	
+	\maketitle
+	
+	% *********************************************************************
+	
+	
+
+	
+	\begin{abstract}
+		
+		
+		This study applies machine learning to predict particle coordination on RSD sensors. An exploratory data analysis was conducted, and a method was introduced to remove correlative features. Various regression models were trained and evaluated. The best results were achieved with an Extra Tree Regressor on a cleaned dataset.
+		
+		
+		
+		
+		
+		
+	\end{abstract}
+	
+	
+	
+	
+	
+	% ********************************************************************
+	
+	
+	\section{Problem overview}
+	
+	
+	
+	
+	In the field of particle physics, the detection and precise location of particle trajectories represent a pivotal challenge. This project centers on the Resistive Silicon Detector (RSD), a sensor featuring an array of twelve asterisk-shaped pads capable of measuring signals associated with particle events. The objective is to develop a robust data science pipeline leveraging the correlated signal properties from each pad to predict the precise (x, y) coordinates of the particle's passage.
+	
+	
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+	
+	
+	
+	This study investigates a controlled dataset of 514,000 events from a Resistive Silicon Detector, with known (x, y) coordinates and recorded signals from all pads. The development set (385,500 rows, 92 columns) and evaluation set (128,500 rows, 90 columns) provide a robust foundation for analysis.
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+	
+
+	
+The Exploratory Data Analysis phase consists of the \linebreak following operations:
+
+\begin{itemize}
+	
+\item[$\bullet$] \textit{Correlation Analysis:} During the correlation analysis operation, we found out, due to high number of features, the normal correlation heatmap would not be so percise and informative. To overcome this matter a custom method was created to remove any correlation value less than a specific threshold and only visualize the correlations that are either bigger than threshold or smaller than the negative threshold. As an example, if the threshold is equal to 0.5, any correlation value between 0.5 and \linebreak -0.5 will be dropped out of the heatmap. According to \linebreak figure \ref{SpearmanVsPearson}, the results derived from the Spearman and Pearson method which is visualized through our custom heatmap, revealed that Spearman outperforms the Pearson method in finding highly correlated features as its heatmap is denser than Pearson's. The superior performance of the Spearman method can be attributed to its ability to detect both linear and non-linear monotonic relationships among feature sets, unlike the Pearson method which is limited to identifying only linear correlations.
+	
+	
+	% *************************************************
+	
+	\begin{figure}[!h]
+		\centering
+		\subfloat[Pearson Threshold \\ Correlation]{\includegraphics[width=0.45\columnwidth, height=3cm]{corr_pearson.png}}
+		\hfil
+		\subfloat[Spearman Threshold \\ Correlation]{\includegraphics[width=0.45\columnwidth, height=3cm]{corr_spearman.png}}
+		\caption{Difference between Threshold Correlations acquired from Pearson and Spearman methods}
+		\label{SpearmanVsPearson}
+	\end{figure}
+	
+	
+	
+	%******************************************************
+	
+	%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+	
+
+	
+	\item[$\bullet$] \textit{Boxplot Analysis:} Boxplots are useful for identifying outliers, which can significantly impact data analysis and predictive modeling.
+	 In our dataset, negpmax feature should be less than or equal to zero where according to boxplots in figure \ref*{OutlierNegpmax} in sensor indexes of 2,14,15 it has data points that have positive values which are considered as errors. Also there are other data points which satisfy the domain boundary condition but are rather too far from the IQR and might be anomalies in the dataset.
+	
+	% **************************************************************
+	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[width=8.77cm, height=2.3cm]{outlier_negpmax.png}
+		\captionsetup{width=7.77cm}
+		\caption{Error outliers (red rectangles) and possible anomaly data points (orange rectangles) on negpmax}
+		\label{OutlierNegpmax}
+	\end{figure}
+	
+\end{itemize}	
+	
+	% **************************************************************
+	
+	
+	
+	
+	\section{Proposed approach}
+	
+	
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+	
+	\subsection{Preprocessing}
+	
+	
+	% 1. normalization  -  2. outlier elimination  3. raw data 
+	
+	% 1. normal -  2. sampled - 3. reduced features
+	
+	The preprocessing phase consists of combinations of these two stages: 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  ITEM %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+	
+	\begin{itemize}
+		\item[1.] The first stage, takes outlier elimination and normalization into the account, creating three types of datasets one of which its data is normalized, the other one which its outliers are removed, and the final dataset which is raw and unchanged.
+		
+		\item[2.] The second stage consists of sampling the data and feature reduction, leading to decreasing cardinality and dimensionality of data, respectively.
+	\end{itemize}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% END ITEM %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+	
+	The preprocessing methods will be briefly explained as follows:
+	
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% ITEM  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%	
+
+	\begin{itemize}
+
+		\item[$\bullet$] Several outlier detection models, including Robust Covariance, Isolation Forest, DBSCAN\footnote{Density-Based Spatial Clustering of Applications with Noise}, and LOF\footnote{Local Outlier Factor} were employed during the process. The comparative results from DBSCAN and LOF are presented in figure \ref{DBSCAN.LOF}, with outlier data points depicted in purple and normal points in yellow. Upon examination of the visualizations, it is evident that the LOF method yields more desirable outcomes. Specifically, it effectively eliminates points located at coordinates where physical obstructions, such as wires and hardware, prevent particle reception. In contrast, DBSCAN and the other tested methods tend to classify points that could potentially be normal as outliers. For instance, points situated on the lower part of the sensor pads, which are not necessarily outliers, are often misclassified.
+		
+		
+		\begin{figure}[!h]
+			\centering
+			\subfloat[DBSCAN Outlier\\ Detection Result]{\includegraphics[width=3.75cm, height=4cm]{outlier_dbscan.png}}
+			\hfil
+			\subfloat[LOF Outlier Detection\\ Result]{\includegraphics[width=3.75cm, height=4cm]{outlier_lof.png}}
+			\captionsetup{width=7.77cm}
+			\caption{Difference between the results of DBSCAN and LOF methods}
+			
+			\label{DBSCAN.LOF}
+		\end{figure}
+		
+		
+		
+
+		
+		
+		
+		% **************************************************************
+		
+		
+		
+		\item[$\bullet$] A custom method, was utilized to systematically remove highly correlated features in each iteration which performs like the custom heatmap, visualization method. excluding the target features x and y. This method ensures that selected features are not identical, their correlation values exceed a user-defined threshold, and they are not part of the target features. This iterative process, with threshold value of 0.75, yields a reduced feature set containing 61 columns, 29 columns fewer than the original dataframe.
+		
+		
+		
+		\item[$\bullet$] A sampling operation was incorporated to decrease data cardinality with fraction of 0.4 while preserving the distribution of target features which is clearly represented in figure \ref{sampling_distribution}. This step facilitates faster model building and reduces the risk of overfitting.
+		
+		% **************************************************************
+		
+		
+		\begin{figure}[h!]
+			\centering
+			\includegraphics[width=8cm, height=7.5cm]{sampling_distribution.png}
+			\captionsetup{width=7.77cm}
+			\caption{Comparing pre-sampling and post-sampling distribution of class values}
+			\label{sampling_distribution}
+		\end{figure}
+		
+		
+		
+		% **************************************************************
+		
+		
+		\item[$\bullet$] Furthermore, feature standardization was performed by removing the mean and scaling to unit variance using the z-score formula \eqref{zscore}\cite{kreyszig1979}. 
+		
+		\begin{align}
+			z_{score} = \cfrac{(x - \mu)}{\sigma} 
+			\label{zscore}
+		\end{align}
+		
+		where $\mu$ is the mean of the training samples and $\sigma$ is the standard deviation of the training samples.
+				
+		
+	\end{itemize}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% END ITEM %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%	
+
+	Due to the large size of dataset, using a simple train/test split is computationally efficient compared to other methods like cross-validation.
+	More importantly, by splitting the data, we ensure that our model can generalize well to unseen data. This is crucial to prevent overfitting, due to the high cardinality of the dataset. In order to achieve this data selection mode, we used scikit's \textit{train test split} method with 80 percent of data dedicated to train set and the remaining 20 percent to test set. Also the data is shuffled with a fixed random state (random\_state = 42) to randomize the samples which reside in each set.
+	
+	% ***************************************************************
+	
+	\subsection{Model selection}
+	
+	
+	According to dataset characteristics, analyzed in \textit{Exploratory Data Analysis}, we decided to benefit from the following regression models: 
+	
+	
+	\begin{itemize}
+		\item[1.]\textit{ Linear Regression:} This is the simplest form of regression. It assumes a linear relationship between the input features and the output. It can be a good starting point for our dataset.
+		
+		\item[2.] \textit{Lasso\footnote{Least Absolute Shrinkage and Selection Operator} Regression:} Lasso  Regression is a type of linear regression that uses shrinkage. It has a regularization parameter that can help prevent overfitting. Lasso is useful when you have a large number of features, as it can help with feature selection by shrinking the coefficients of less important features to zero \cite{friedman2010regularization}.
+		
+		\item[3.] \textit{Ridge Regression:} Ridge Regression is another type of linear regression that uses a different kind of regularization known as L2 regularization. It doesn't zero out coefficients like Lasso, but it does shrink them. This can be useful if all features are important\cite{rifkin2007notes}.
+		
+		\item[4.] \textit{Decision Tree Regressor:} The Decision Tree Regressor is a model that uses a decision tree as a predictive model which maps observations about an item to conclusions about the item’s target value. Decision Tree is a type of supervised learning algorithm that is mostly used for classification problems. However, it can also handle regression problems\cite{breiman2017classification}.
+		
+		
+		\item[5.] \textit{Random Forest Regressor:} Random forests are an ensemble of decision trees. They can handle high dimensional spaces as well as large numbers of training examples, making them a good fit for our dataset. They also reduce the risk of overfitting by averaging the results of individual trees \cite{breiman2001random}.
+		
+		\item[6.] \textit{Extra Trees Regressor:} Extra Trees stands for Extremely Randomized Trees. Like random forests, they are an ensemble of decision trees. The difference is that they use random thresholds for each feature rather than the best threshold (like in regular decision trees). This adds an extra layer of randomness that can help reduce variance \cite{geurts2006extremely}.
+		
+		
+	\end{itemize}
+	
+	There are other models which were examined during the training phase, but were not applicable due to various reasons. As an example \textit{Polynomial} regression model was not applicable due to high memory usage, causing the machine to run out of memory. In another example the \textit{Gradient Boosting} and \textit{SVM}\footnote{Support Vector Machine} regression models suffer from high time complexity, causing the machine to crash in some cases. So, we decided to leave these models out of our experiment.
+	
+	
+	% ***************************************************************
+	
+	\subsection{Hyperparameters tuning}
+	
+	The hyperparameter tuning method is rather not so conventional. We decided to first down-sample the train set and test set size, keeping the distribution of data intact, while trying to tune our parameters. This results in quick but less accurate hyperparameter tuning, but given the circumstances of the problem, our method seemed to work for our benefit.  
+	
+	
+	
+	% ***************************************************************
+	
+	\section{Results}
+	
+	In the process of model evaluation, several scoring methods were employed, including the R\textsuperscript{2} score, adjusted R\textsuperscript{2} score, RMSE\footnote{Root Mean Squared Error}, MAE\footnote{Mean Absolute Error}, and RSE\footnote{Residual Standard Error}. Among these metrics, RMSE was chosen as the primary metric, and all test scores were sorted according to their RMSE values. The rationale behind this selection is threefold \cite{pontius2008components}:
+	
+	\begin{itemize}
+		
+		\item[1.]\textit{ Emphasis on Large Errors:} RMSE squares the errors prior to averaging, which implies that larger errors exert a substantial influence on the RMSE. This characteristic enhances the accuracy of comparisons between different training conditions and models.
+		
+		\item[2.] \textit{Unit Consistency:} The units of RMSE values are consistent with those of the predicted and true values. For instance, if the (x,y) coordinates are on a micrometer scale, the average error distance between the true and predicted values is also expressed in micrometers.
+		
+		\item[3.] \textit{Similarity to Euclidean Distance:} The most significant reason for choosing RMSE is its close resemblance to the Euclidean distance, which is the metric used for scoring the prediction on the evaluation set.
+		
+	\end{itemize}
+	
+	
+	
+	\begin{figure*}
+		\centering
+		\includegraphics[width=15cm, height=6cm]{rmse_score_test.png}
+		\captionsetup{width=7.77cm}
+		\caption{Point plot of Test RMSE}
+		\label{RmseScoreTest}
+	\end{figure*}
+	
+	
+	
+	
+	
+	\begin{table*}
+		
+		\centering
+		\caption{Test score results sorted by lowest RMSE} 
+		\label{RMSE-TestScore} 
+		\begin{tabular}{|p{4cm}|c|c|c|c|c|}
+			
+			\bottomrule[2pt]
+			
+			\multirow{1.3}{*}{\centering contidtions} & \multirow{1.3}{*}{R\textsuperscript{2}}
+			& \multirow{1.3}{*}{R\textsuperscript{2} Adjusted} & \multirow{1.3}{*}{RMSE} & \multirow{1.5}{*}{MAE} & \multirow{1.3}{*}{RSE} \\		
+			\midrule[2pt]
+			
+			%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%		
+			Normalized=False & & & &  &   \\
+			OutlierRemoved=True & 
+			\multirow{2}{*}{\textbf{0.999241773}} &
+			\multirow{2}{*}{\textbf{0.999241762}} & 
+			\multirow{2}{*}{\textbf{3.191746612}} & 
+			\multirow{2}{*}{\textbf{2.459284542}} & 
+			\multirow{2}{*}{\textbf{1.568210618}}  \\
+			DataSize=ReducedFeatures & & & &  &   \\
+			Model=extra\_tree &  & & &  &   \\
+			
+			\midrule
+			
+			%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%		
+			
+			Normalized=True & & & &  &   \\
+			OutlierRemoved=True &
+			\multirow{2}{*}{0.999240717} & 
+			\multirow{2}{*}{0.999240705} & 
+			\multirow{2}{*}{3.193759192} & 
+			\multirow{2}{*}{2.461187914} & 
+			\multirow{2}{*}{1.568817361}  \\
+			DataSize=Full & & & &  &   \\
+			Model=extra\_tree & & & &  &   \\
+			
+			\midrule
+			%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%	
+			Normalized=False & & & &  &   \\
+			OutlierRemoved=True &	\multirow{2}{*}{0.999240287} & 
+			\multirow{2}{*}{0.999240275} & 
+			\multirow{2}{*}{3.194357358} & 
+			\multirow{2}{*}{2.461860456} & 
+			\multirow{2}{*}{1.569031693}  \\
+			DataSize=Sampled & & & &  &   \\
+			Model=extra\_tree & & & &  &   \\
+			
+			\midrule
+			
+			%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+			Normalized=False & & & &  &   \\
+			OutlierRemoved=True &
+			\multirow{2}{*}{0.999240173} & 
+			\multirow{2}{*}{0.999240161} & 
+			\multirow{2}{*}{3.194563554} & 
+			\multirow{2}{*}{2.460711070} & 
+			\multirow{2}{*}{1.568665378}  \\
+			DataSize=Full & & & &  &   \\
+			Model=extra\_tree & & & &  &   \\
+			
+			\midrule
+			
+			%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+			
+			Normalized=True & & & &  &   \\
+			OutlierRemoved=True &
+			\multirow{2}{*}{0.999239921} & 
+			\multirow{2}{*}{0.999239910} & 
+			\multirow{2}{*}{3.195446657} & 
+			\multirow{2}{*}{2.461686884} & 
+			\multirow{2}{*}{1.568976381}  \\
+			DataSize=Sampled & & & &  &   \\
+			Model=extra\_tree & & & &  &   \\
+			
+			\midrule
+			
+			%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+			
+			Normalized=True & & & &  &   \\
+			OutlierRemoved=True &
+			\multirow{2}{*}{0.999238883} & 
+			\multirow{2}{*}{0.999238871} & 
+			\multirow{2}{*}{3.197580831} & 
+			\multirow{2}{*}{2.462444113} & 
+			\multirow{2}{*}{1.569217675}  \\
+			DataSize=ReducedFeatures & & & &  &   \\
+			Model=extra\_tree	 & & & &  &   \\
+			
+			\bottomrule[2pt]
+		\end{tabular}
+	\end{table*}
+	
+	
+	
+	% ***************************************************************
+	
+	As per Figure \ref{RmseScoreTest} and Table \ref{RMSE-TestScore}, the top six combinations of models and pre-processing conditions that achieved the lowest RMSE scores all utilized Extra Trees models. Interestingly, normalization and dataset size reduction (either through feature reduction or sampling) did not appear to significantly impact the quality of the predictions. Conversely, outlier removal was a common factor in all top six conditions, suggesting that datasets with outliers removed generally outperformed those that included outliers.
+	
+	The optimal condition, which yielded the best result, is detailed in the first row of Table \ref*{RMSE-TestScore}. This condition achieved an RMSE of 3.191747. The dataset for this condition underwent feature reduction via our custom feature elimination method and had its outliers removed. Notably, the data was not normalized. The selected model was an Extra Trees model. This condition achieved an R\textsuperscript{2} and adjusted R\textsuperscript{2} score of 0.9992, and it also reported the lowest possible MAE and RSE errors among all other models.
+	
+	
+	
+	% ***************************************************************
+	
+	\section{Discussion}
+	
+	In this study, we have developed a data science pipeline to predict the (x, y) coordinates of a particle's passage through a Resistive Silicon Detector (RSD). Our approach leverages the signals measured by the 12 pads within the sensor, each of which has a unique "snowflake" shape. 
+	
+	Despite the challenges posed by the high-dimensional nature of the problem, our pipeline has demonstrated promising results. However, it is important to note that certain models were not applicable for various reasons. For instance, the Polynomial regression model was not feasible due to high memory usage, and the Gradient Boosting and Support Vector Machine regression models were ruled out due to their high time complexity.
+	
+	
+	Moving forward, there are several potential avenues for further research:
+	
+	1. \textit{Exploring Other Models:} While some models were ruled out in this study due to memory and time complexity issues, there are other models and techniques that could be explored in future work. These include but are not limited to SVM, Gradient Boosting, Neural Networks, and Polynomial methods.
+	
+	2. \textit{Optimizing Existing Models:} There may be room for further optimization of the models that were used in this study. This could involve tuning hyperparameters, feature engineering, or applying different normalization or scaling techniques.
+	
+	3. \textit{Hardware Improvements:} Some of the issues encountered in this study, such as running out of memory, could potentially be mitigated with hardware improvements. Future work could explore the impact of these improvements on the feasibility of more complex models.
+	
+	4. \textit{Expanding the Dataset:} If possible, collecting more data could improve the performance of the models. This could include data from other sensors or more events from the current sensor.
+	
+	By pursuing these avenues, we hope to continually improve the accuracy of our predictions.
+	
+	
+
+% ***************************************************************
+
+
+\bibliographystyle{ieeetr}
+\bibliography{bibliography}
+	
+\end{document}
